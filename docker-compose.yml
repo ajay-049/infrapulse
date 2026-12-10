@@ -1,0 +1,52 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: infrapulse-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      MYSQL_DATABASE: infrapulse
+      MYSQL_USER: infrapulse
+      MYSQL_PASSWORD: infrapulse123
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - infrapulse-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: infrapulse-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_USER: infrapulse
+      DB_PASSWORD: infrapulse123
+      DB_NAME: infrapulse
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - infrapulse-net
+
+  frontend:
+    build: ./frontend
+    container_name: infrapulse-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - infrapulse-net
+
+volumes:
+  mysql_data:
+
+networks:
+  infrapulse-net:
+    driver: bridge
