@@ -17,7 +17,7 @@ A production-oriented DevOps project featuring a 3-tier monitoring application c
 
 ## Run Locally
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/infrapulse.git
+git clone https://github.com/ajay-049/infrapulse
 cd infrapulse
 docker compose up -d --build
 # Open http://localhost:8080
