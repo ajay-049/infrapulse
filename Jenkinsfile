@@ -5,6 +5,7 @@ pipeline {
         DOCKERHUB_USER = 'ajay049'
         BACKEND_IMAGE  = "${DOCKERHUB_USER}/infrapulse-backend"
         FRONTEND_IMAGE = "${DOCKERHUB_USER}/infrapulse-frontend"
+        EC2_HOST       = 'status.pdfora.com'
     }
 
     stages {
@@ -33,6 +34,25 @@ pipeline {
                     sh 'docker push ${BACKEND_IMAGE}:jenkins-${BUILD_NUMBER}'
                     sh 'docker push ${FRONTEND_IMAGE}:latest'
                     sh 'docker push ${FRONTEND_IMAGE}:jenkins-${BUILD_NUMBER}'
+                }
+            }
+        }
+
+        stage('Deploy to AWS EC2') {
+            steps {
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'ec2-ssh-key',
+                    keyFileVariable: 'SSH_KEY',
+                    usernameVariable: 'SSH_USER'
+                )]) {
+                    sh '''
+                        ssh -i "$SSH_KEY" -o StrictHostKeyChecking=no "$SSH_USER@$EC2_HOST" "
+                            cd ~/infrapulse &&
+                            docker compose -f docker-compose.prod.yml pull &&
+                            docker compose -f docker-compose.prod.yml up -d &&
+                            docker image prune -f
+                        "
+                    '''
                 }
             }
         }
