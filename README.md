@@ -57,7 +57,7 @@ infrapulse/
 - [x] **Phase 3:** AWS EC2 Provisioning with Terraform
 - [x] **Phase 4:** Dual CI/CD Pipelines (GitHub Actions & Jenkins Webhook Auto-Deploy)
 - [x] **Phase 5:** Production Deployment (`status.pdfora.com`) with Host Nginx Reverse Proxy & Let's Encrypt SSL
-- [ ] **Phase 6:** Observability with Prometheus & Grafana
+- [x] **Phase 6:** Observability with Prometheus & Grafana
 
 ## Run Locally
 
