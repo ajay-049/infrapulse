@@ -1,7 +1,7 @@
-fastapi==0.115.0
-uvicorn==0.30.6
+fastapi==0.168.1
+uvicorn==0.57.0
 psutil==6.0.0
 pymysql==1.1.1
-requests==2.32.3
+requests==2.34.2
 prometheus-client==0.21.0
-cryptography==43.0.1
+cryptography==51.0.1

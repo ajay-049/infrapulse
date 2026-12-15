@@ -1,0 +1,4 @@
+# Accepted Risk: InfraPulse monitors arbitrary user-defined external HTTP/HTTPS endpoints
+# and pulls container images from Docker Hub, requiring unrestricted outbound egress.
+AWS-0104
+AVD-AWS-0104

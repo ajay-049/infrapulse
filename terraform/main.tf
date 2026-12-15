@@ -11,6 +11,12 @@ provider "aws" {
   region = "ap-south-1"
 }
 
+variable "admin_cidr" {
+  description = "Admin IPv4 CIDR allowed to SSH into the EC2 instance"
+  type        = string
+  default     = "203.0.113.10/32"
+}
+
 # 1. Dynamically fetch latest Ubuntu 24.04 LTS AMI
 data "aws_ami" "ubuntu" {
   most_recent = true
@@ -31,14 +37,14 @@ resource "aws_key_pair" "infrapulse_key" {
 # 3. Firewall (Security Group)
 resource "aws_security_group" "infrapulse_sg" {
   name        = "infrapulse-sg"
-  description = "Allow SSH, HTTP, and HTTPS for InfraPulse"
+  description = "Allow restricted SSH plus public HTTP and HTTPS for InfraPulse"
 
   ingress {
-    description = "SSH"
+    description = "SSH from admin IP only"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.admin_cidr]
   }
 
   ingress {
@@ -58,6 +64,7 @@ resource "aws_security_group" "infrapulse_sg" {
   }
 
   egress {
+    description = "Allow outbound HTTPS/DNS for Docker Hub pulls and endpoint monitoring"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -65,12 +72,21 @@ resource "aws_security_group" "infrapulse_sg" {
   }
 }
 
-# 4. EC2 Instance with auto-install script (user_data)
+# 4. EC2 Instance with IMDSv2, encrypted root EBS, and auto-install script
 resource "aws_instance" "infrapulse_server" {
   ami                    = data.aws_ami.ubuntu.id
   instance_type          = "t3.micro"
   key_name               = aws_key_pair.infrapulse_key.key_name
   vpc_security_group_ids = [aws_security_group.infrapulse_sg.id]
+
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
+  root_block_device {
+    encrypted = true
+  }
 
   user_data = <<-EOT
               #!/bin/bash
