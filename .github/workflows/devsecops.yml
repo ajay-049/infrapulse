@@ -1,0 +1,99 @@
+name: InfraPulse DevSecOps Security Pipeline
+
+on:
+  push:
+    branches:
+      - devsecops
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  security-gates:
+    name: SAST, SCA, IaC & Container Security Gates
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@v4
+
+      # Gate 1: Filesystem, Secrets, Dependencies & Terraform IaC Scan
+      - name: Gate 1 - Trivy Filesystem & IaC Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,secret,misconfig'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+
+      # Gate 2: Python Static Application Security Testing (SAST)
+      - name: Gate 2 - Bandit Python SAST Scan
+        run: |
+          pip install --quiet bandit
+          bandit -r backend/ -ll
+
+      # Gate 3: Build Hardened Container Images Locally for Scanning
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Gate 3a - Build Backend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: infrapulse-backend:scan
+
+      - name: Gate 3b - Build Frontend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: infrapulse-frontend:scan
+
+      # Gate 4: Container Image Vulnerability Scan
+      - name: Gate 4a - Trivy Scan Backend Image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'infrapulse-backend:scan'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'HIGH,CRITICAL'
+
+      - name: Gate 4b - Trivy Scan Frontend Image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'infrapulse-frontend:scan'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'HIGH,CRITICAL'
+
+      # Gate 5: Generate CycloneDX SBOMs & Upload as CI Artifacts
+      - name: Gate 5a - Generate Backend SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'infrapulse-backend:scan'
+          format: 'cyclonedx'
+          output: 'sbom-backend.json'
+
+      - name: Gate 5b - Generate Frontend SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'infrapulse-frontend:scan'
+          format: 'cyclonedx'
+          output: 'sbom-frontend.json'
+
+      - name: Archive SBOM Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: infrapulse-sbom-reports
+          path: sbom-*.json
+          retention-days: 30
