@@ -1,6 +1,3 @@
-cd ~/infrapulse
-
-cat <<'README_EOF' > README.md
 # InfraPulse — 3-Tier System Health & Service Monitoring Dashboard
 
 **Live Production:** [https://status.pdfora.com](https://status.pdfora.com)
@@ -157,8 +154,3 @@ terraform apply -var="admin_cidr=<YOUR_PUBLIC_IP>/32"
 cd terraform
 terraform destroy
 ```
-README_EOF
-
-git add README.md && \
-git commit -m "docs: update README with DevSecOps pipeline, hardening summary, and EC2 notes" && \
-git push origin "$(git branch --show-current)"
