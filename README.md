@@ -1,6 +1,3 @@
-cd ~/infrapulse
-
-cat <<'README_EOF' > README.md
 # InfraPulse — 3-Tier System Health & Service Monitoring Dashboard
 
 **Live Production:** [https://status.pdfora.com](https://status.pdfora.com)
@@ -103,6 +100,7 @@ infrapulse/
 - [x] **Phase 4:** Dual CI/CD Pipelines (GitHub Actions & Jenkins Webhook Auto-Deploy)
 - [x] **Phase 5:** Production Deployment (`status.pdfora.com`) with Host Nginx Reverse Proxy & Let's Encrypt SSL
 - [x] **Phase 6:** Automated DevSecOps Pipeline (Trivy fs/IaC/Image, Bandit SAST & CycloneDX SBOM)
+- [ ] **Phase 7:** Observability Dashboard (Prometheus & Grafana stack — FastAPI `/metrics` endpoint is already exposed)
 
 ## Run Locally
 
@@ -157,8 +155,3 @@ terraform apply -var="admin_cidr=<YOUR_PUBLIC_IP>/32"
 cd terraform
 terraform destroy
 ```
-README_EOF
-
-git add README.md && \
-git commit -m "docs: update README with DevSecOps pipeline, hardening summary, and EC2 notes" && \
-git push origin "$(git branch --show-current)"
