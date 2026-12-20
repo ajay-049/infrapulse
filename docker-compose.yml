@@ -4,16 +4,16 @@ services:
     container_name: infrapulse-db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword123
-      MYSQL_DATABASE: infrapulse
-      MYSQL_USER: infrapulse
-      MYSQL_PASSWORD: infrapulse123
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-infrapulse}
+      MYSQL_USER: ${MYSQL_USER:-infrapulse}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required in .env}
     volumes:
       - mysql_data:/var/lib/mysql
     networks:
       - infrapulse-net
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword123"]
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping -h localhost -u root']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -24,9 +24,9 @@ services:
     restart: unless-stopped
     environment:
       DB_HOST: db
-      DB_USER: infrapulse
-      DB_PASSWORD: infrapulse123
-      DB_NAME: infrapulse
+      DB_USER: ${MYSQL_USER:-infrapulse}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required in .env}
+      DB_NAME: ${MYSQL_DATABASE:-infrapulse}
     depends_on:
       db:
         condition: service_healthy

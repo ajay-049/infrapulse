@@ -25,11 +25,15 @@ RAM_GAUGE = Gauge("infrapulse_ram_percent", "Current RAM usage percentage")
 DISK_GAUGE = Gauge("infrapulse_disk_percent", "Current Disk usage percentage")
 
 # Database helper (reads config from environment variables)
+DB_PASSWORD = os.environ.get("DB_PASSWORD")
+if not DB_PASSWORD:
+    raise RuntimeError("DB_PASSWORD environment variable is required")
+
 def get_db():
     return pymysql.connect(
         host=os.getenv("DB_HOST", "db"),
         user=os.getenv("DB_USER", "infrapulse"),
-        password=os.getenv("DB_PASSWORD", "infrapulse123"),
+        password=DB_PASSWORD,
         database=os.getenv("DB_NAME", "infrapulse"),
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
